@@ -1,0 +1,30 @@
+:root{--bg:#F4F4F6;--tx:#111;--mu:#55555F;--ln:#C9C9D1;--prata:#D9D9DE}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:0 16px calc(80px + env(safe-area-inset-bottom))}
+h1{font:24px Georgia,serif;margin:0}
+input,button{font:inherit;min-height:48px;width:100%}
+button{cursor:pointer;background:#D9D9D9;color:#111;border:0;border-radius:4px;min-height:56px;font:18px Georgia,serif;letter-spacing:.15em;text-transform:uppercase}
+button:disabled{opacity:.6}
+:focus-visible{outline:2px solid #9A9AA3;outline-offset:2px}
+
+/* Entrar e avisos (fundo escuro) */
+body.escuro{background:#0E0E0C;color:#F4F2EC;color-scheme:dark}
+body.escuro main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(24px + env(safe-area-inset-top)) 32px calc(20px + env(safe-area-inset-bottom));text-align:center}
+body.entrar::before{content:"";position:fixed;top:-40px;left:0;width:100%;height:100vh;height:100lvh;background:url(../assets/cadeira.jpg) center/cover;z-index:-1}
+body.entrar{background:#0E0E0C}
+.logo{width:120px;margin:0 auto}
+.fundo{margin-top:auto;display:grid;gap:8px}
+label{text-align:left;color:#B8B5B0;font-size:14px}
+label input{display:block;background:transparent;color:#F4F2EC;border:0;border-bottom:1px solid var(--prata);border-radius:0;font-size:16px}
+.erro{color:#FF9C93;min-height:22px;margin:0}
+
+/* Ecrãs internos */
+header{position:relative;display:flex;align-items:center;gap:16px;background:#000;color:#F4F2EC;margin:0 -16px 16px;padding:calc(16px + env(safe-area-inset-top)) 20px 40px}
+header img{width:56px}header h1{font-size:34px;color:#D9D9DE}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:32px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 36' preserveAspectRatio='none'><path fill='%23F4F4F6' d='M0 20C70 36 140 34 220 18S340 4 400 16V36H0Z'/><path fill='none' stroke='%23B8B8C2' stroke-width='1.5' d='M0 12C70 30 150 30 220 18S340 0 400 8M0 24C80 42 150 30 230 14S350 8 400 22'/></svg>") center/100% 100%}
+.vazio{text-align:center;color:var(--mu);border:1px dashed var(--ln);border-radius:8px;padding:40px 16px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;min-height:56px;display:grid;place-items:center;color:var(--tx);text-decoration:none}
+nav a[aria-current]{font-weight:700;box-shadow:inset 0 3px 0 #9A9AA3}
