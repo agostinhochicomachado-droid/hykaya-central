@@ -19,6 +19,7 @@ const Catalogo = (() => {
   const antigo = d => Date.now() - new Date(d) > 30 * 864e5;
 
   const erroDe = e => e?.code === '23505' ? 'Já existe um registo com esse nome e unidade.'
+    : e?.code === 'P0001' ? e.message // mensagem escrita no SQL
     : e?.code === '42501' ? 'Não tens permissão para isto.'
     : e?.message === 'COPIA' ? 'Este ficheiro não é uma cópia do programa antigo (versão 3).'
     : mensagem(e);
@@ -177,5 +178,5 @@ const Catalogo = (() => {
     depoisDe.after(el('div', {}, b, ficheiro, estado));
   }
 
-  return { abrir, botaoImportar };
+  return { abrir, botaoImportar, el, botao, p, formulario, erroDe };
 })();

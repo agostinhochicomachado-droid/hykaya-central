@@ -89,8 +89,53 @@ const Dados = (() => {
     return { lojas: fim.lojas.length, materiais: fim.materiais.length, precos: fim.precos.length, ignorados };
   }
 
+  /* ===== Obras e listas ===== */
+  async function quadro() {
+    const [listas, obras, perfis, papeis, itens] = await Promise.all(['listas', 'obras', 'perfis', 'papeis', 'itens_lista'].map(todos));
+    const compradores = perfis.filter(f => !f.arquivado && papeis.some(p => p.perfil_id === f.id && p.papel === 'comprador' && !p.arquivado));
+    return { listas: listas.filter(l => !l.arquivado), obras, perfis, compradores, itens: itens.filter(i => !i.arquivado) };
+  }
+  const materiaisTodos = () => todos('materiais');
+  // inserir com id gerado no telemóvel: repetir o envio não cria segunda linha
+  async function inserirUmaVez(tabela, linha) {
+    const r = await sb.from(tabela).insert(linha);
+    if (r.error && !(r.error.code === '23505' && /_pkey/.test(r.error.message))) throw r.error;
+  }
+  // Pode ser chamada várias vezes com o mesmo rascunho, mesmo depois de falhar a meio.
+  async function gravarRascunho(r, enviar) {
+    const campos = { obra_id: r.obra_id, nome: r.nome || null, comprador_id: r.comprador_id || null };
+    let l = sim(await sb.from('listas').select('estado').eq('id', r.id).maybeSingle());
+    if (l && l.estado !== 'rascunho') return; // já tinha sido enviada: não se mexe
+    if (l) sim(await sb.from('listas').update(campos).eq('id', r.id));
+    else await inserirUmaVez('listas', { id: r.id, ...campos });
+    const antes = sim(await sb.from('itens_lista').select('id,quantidade').eq('lista_id', r.id).eq('arquivado', false));
+    const materiais = await materiaisTodos();
+    for (const i of r.itens) {
+      const velho = antes.find(x => x.id === i.id);
+      if (!velho) {
+        const m = await garantirMaterial(i.nome, i.unidade, materiais, {}, true);
+        await inserirUmaVez('itens_lista', { id: i.id, lista_id: r.id, material_id: m.id, quantidade: i.quantidade });
+      } else if (Number(velho.quantidade) !== i.quantidade) {
+        sim(await sb.from('itens_lista').update({ quantidade: i.quantidade }).eq('id', i.id));
+      }
+    }
+    for (const x of antes.filter(x => !r.itens.some(i => i.id === x.id)))
+      sim(await sb.from('itens_lista').update({ arquivado: true }).eq('id', x.id));
+    if (enviar) sim(await sb.rpc('enviar_lista', { p_lista: r.id }));
+  }
+
   return {
-    UNIDADES, catalogo, importar,
+    UNIDADES, catalogo, importar, quadro, gravarRascunho, chave,
+    materiais: materiaisTodos,
+    async guardarObra(id, campos) {
+      sim(await (id ? sb.from('obras').update(campos).eq('id', id) : sb.from('obras').insert(campos)));
+    },
+    async juntarItem(id, lista_id, nome, unidade, quantidade) {
+      const m = await garantirMaterial(nome, unidade, await materiaisTodos(), {}, true);
+      await inserirUmaVez('itens_lista', { id, lista_id, material_id: m.id, quantidade });
+    },
+    async mudarItem(id, campos) { sim(await sb.from('itens_lista').update(campos).eq('id', id)); },
+    async cancelarLista(id) { sim(await sb.from('listas').update({ estado: 'cancelada' }).eq('id', id)); },
     async guardarLoja(id, campos) {
       return sim(await (id ? sb.from('lojas').update(campos).eq('id', id) : sb.from('lojas').insert(campos)).select().single());
     },
