@@ -78,22 +78,14 @@ function navegar() {
   const [nome, id] = location.hash.slice(1).split('/');
   if (nome === 'loja' && id) return Catalogo.abrir('loja', id);
   if (['obras', 'nova', 'lista'].includes(nome)) return Listas.abrir(nome, id);
+  if (nome === 'copia' || nome === 'actividade') return Mais.abrir(nome);
   const ecra = Object.hasOwn(ECRAS, nome) ? nome : 'listas';
-  const [titulo, vazio] = ECRAS[ecra];
+  const [titulo] = ECRAS[ecra];
   marcarBarra(ecra);
-  app.innerHTML = `<header><img src="assets/logo.png" alt="Hykaya"><h1>${titulo}</h1></header>` + (ecra === 'mais'
-    ? '<p id="quem"></p><p class="erro" role="alert" style="color:#8B1E16"></p><button id="sair">Sair</button>'
-    : `<p class="vazio">${vazio}</p>`);
+  app.innerHTML = `<header><img src="assets/logo.png" alt="Hykaya"><h1>${titulo}</h1></header>`;
   if (ecra === 'listas') Listas.abrir(ecra);
-  if (ecra === 'lojas' || ecra === 'precos') Catalogo.abrir(ecra);
-  if (ecra === 'mais') {
-    if (papeis.admin) {
-      Catalogo.botaoImportar(app.querySelector('#quem'));
-      app.querySelector('#quem').after(Catalogo.el('p', {}, Catalogo.el('a', { className: 'mini', href: '#obras', textContent: 'Obras' })));
-    }
-    app.querySelector('#quem').textContent = sessao.user.email;
-    app.querySelector('#sair').addEventListener('click', sair);
-  }
+  else if (ecra === 'mais') Mais.menu();
+  else Catalogo.abrir(ecra);
 }
 
 async function arrancar() {

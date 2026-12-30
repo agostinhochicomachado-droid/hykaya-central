@@ -68,14 +68,48 @@ const Catalogo = (() => {
   }
 
   function formMaterial(loja, preco, m) {
-    formulario(preco ? 'Editar material (nome e unidade mudam em todas as lojas)' : 'Novo material',
-      [['nome', 'Material', m?.nome], ['unidade', 'Unidade', m?.unidade, Dados.UNIDADES],
-       ['preco', 'Preço MT', preco ? String(preco.preco / 100).replace('.', ',') : '']], async v => {
-      const c = centavos(v.preco);
-      if (!v.nome || !(c > 0)) return 'Escreve o nome e um preço acima de zero.';
-      if (preco) await Dados.editar(preco, m, v.nome, v.unidade, c);
-      else await Dados.novoPreco(loja.id, v.nome, v.unidade, c);
-    });
+    const d = el('dialog', { className: 'folha' }), aviso = p('', 'alerta');
+    const nome = el('input', { value: m?.nome || '', placeholder: 'ex.: Cola Bond 1 L' });
+    nome.setAttribute('list', 'nomes');
+    const nomes = el('datalist', { id: 'nomes' }, ...dados.materiais.map(x => el('option', { value: x.nome, label: x.unidade })));
+    const valor = el('input', { inputMode: 'decimal', value: preco ? String(preco.preco / 100).replace('.', ',') : '' });
+    const unidade = el('select', {}, ...Dados.UNIDADES.map(u => el('option', { textContent: u, selected: u === (m?.unidade || 'un') })));
+    const amostra = el('div', { className: 'tag grande' });
+    const mostrar = () => { const c = centavos(valor.value); amostra.textContent = mt(c > 0 ? c : 0); amostra.append(el('small', { textContent: unidade.value })); };
+    valor.oninput = unidade.onchange = mostrar;
+    // material novo com nome já existente: usar a unidade dele
+    if (!preco) nome.onchange = () => {
+      const igual = dados.materiais.find(x => Dados.chave(x.nome, '') === Dados.chave(nome.value, ''));
+      if (igual) { unidade.value = igual.unidade; mostrar(); }
+    };
+    mostrar();
+    const ok = el('button', { className: 'pilula', textContent: 'Guardar material' });
+    const campo = (t, x) => el('label', { textContent: t }, x);
+    const form = el('form', { className: 'campos' },
+      el('div', { className: 'titulo' }, el('h2', { textContent: preco ? 'Editar material' : 'Novo material' }),
+        el('button', { type: 'button', className: 'fechar', textContent: '×', ariaLabel: 'Fechar', onclick: () => d.remove() })),
+      p(loja.nome), preco && p('O nome e a unidade mudam em todas as lojas.'),
+      campo('Material', nome), nomes, el('div', { className: 'par' }, campo('Preço MT', valor), campo('Unidade', unidade)),
+      amostra, aviso, ok, el('button', { type: 'button', className: 'ligacao', textContent: 'Cancelar', onclick: () => d.remove() }));
+    form.onsubmit = async ev => {
+      ev.preventDefault();
+      const c = centavos(valor.value);
+      if (!nome.value.trim() || !(c > 0)) return void (aviso.textContent = 'Escreve o nome e um preço acima de zero.');
+      ok.disabled = true; aviso.textContent = '';
+      try {
+        if (preco) await Dados.editar(preco, m, nome.value.trim(), unidade.value, c);
+        else await Dados.novoPreco(loja.id, nome.value.trim(), unidade.value, c);
+        d.remove(); navegar();
+      } catch (e) { aviso.textContent = erroDe(e); ok.disabled = false; }
+    };
+    d.append(form); document.body.append(d); d.showModal();
+  }
+
+  // menu "⋯": pares [texto, acção]
+  function menu(rotulo, opcoes) {
+    const d = el('details', { className: 'menu' }, el('summary', { textContent: '⋯', ariaLabel: rotulo }));
+    d.append(el('div', {}, ...opcoes.map(([t, f]) => botao(t, () => { d.open = false; f(); }))));
+    return d;
   }
 
   // caixa de pesquisa + resultados (só os resultados são redesenhados)
@@ -104,23 +138,25 @@ const Catalogo = (() => {
     const material = id => dados.materiais.find(m => m.id === id);
     const itens = dados.precos.filter(x => x.loja_id === l.id).map(x => ({ x, m: material(x.material_id) }))
       .sort((a, b) => a.m.nome.localeCompare(b.m.nome));
+    const iniciais = n => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
     return [
-      p([l.zona, l.descricao].filter(Boolean).join(' · ')),
-      el('div', { className: 'linha' },
-        l.tel && el('a', { className: 'mini', textContent: 'Ligar', href: 'tel:' + l.tel.replace(/[^\d+]/g, '') }),
-        /^https:\/\//i.test(l.maps || '') && el('a', { className: 'mini', textContent: 'Mapa', href: l.maps, target: '_blank', rel: 'noopener' }),
-        botao('Editar loja', () => formLoja(l)),
-        botao('Arquivar loja', () => arquivar('Arquivar esta loja?', 'lojas', l.id, () => history.replaceState(null, '', '#lojas')))),
-      el('div', { className: 'linha' }, botao('Novo material +', () => formMaterial(l))),
+      l.descricao && p(l.descricao),
+      el('div', { className: 'contactos' },
+        l.tel && el('a', { className: 'mini', textContent: '✆ Ligar', href: 'tel:' + l.tel.replace(/[^\d+]/g, '') }),
+        /^https:\/\//i.test(l.maps || '') && el('a', { className: 'mini', textContent: '⌖ Ver no mapa', href: l.maps, target: '_blank', rel: 'noopener' })),
       ...pesquisa('Procurar material', itens, i => i.m.nome, ({ x, m }) =>
-        el('div', { className: 'cartao' + (x.esgotado ? ' esgotado' : '') },
-          el('h2', { textContent: m.nome }),
-          el('span', { className: 'preco', textContent: `${mt(x.preco)} / ${m.unidade}` }),
-          p(dia(x.actualizado_em) + (x.esgotado ? ' · Esgotado' : '')),
-          antigo(x.actualizado_em) && p('Preço antigo, confirma', 'alerta'),
-          el('div', { className: 'linha' }, botao('Editar', () => formMaterial(l, x, m)),
-            botao(x.esgotado ? 'Já há' : 'Esgotado', () => fazer(() => Dados.esgotar(x.id, !x.esgotado))),
-            botao('Arquivar', () => arquivar('Arquivar este material nesta loja?', 'precos', x.id)))), 'Ainda não há materiais nesta loja.')
+        el('div', { className: 'material' + (x.esgotado ? ' esgotado' : '') },
+          el('span', { className: 'mono', textContent: iniciais(m.nome) }),
+          el('div', { className: 'meio' }, el('b', { textContent: m.nome }),
+            el('div', { className: 'data' }, el('span', { textContent: dia(x.actualizado_em) }),
+              menu('Opções de ' + m.nome, [['Editar', () => formMaterial(l, x, m)],
+                [x.esgotado ? 'Já há' : 'Esgotado', () => fazer(() => Dados.esgotar(x.id, !x.esgotado))],
+                ['Arquivar', () => arquivar('Arquivar este material nesta loja?', 'precos', x.id)]])),
+            antigo(x.actualizado_em) && !x.esgotado && p('Preço antigo, confirma', 'alerta')),
+          x.esgotado ? el('span', { className: 'tag fora', textContent: 'Esgotado' })
+            : el('button', { type: 'button', className: 'tag', onclick: () => formMaterial(l, x, m) },
+              mt(x.preco), el('small', { textContent: m.unidade }))), 'Ainda não há materiais nesta loja.'),
+      el('button', { type: 'button', className: 'pilula fixa', textContent: 'Novo material +', onclick: () => formMaterial(l) })
     ];
   }
 
@@ -151,7 +187,16 @@ const Catalogo = (() => {
       dados = novos;
       const l = ecra === 'loja' && dados.lojas.find(x => x.id === id);
       if (ecra === 'loja' && !l) { location.hash = 'lojas'; return; }
-      if (l) titulo.textContent = l.nome;
+      if (l) {
+        const cabeca = titulo.parentElement;
+        cabeca.classList.add('da-loja');
+        titulo.textContent = l.nome;
+        titulo.remove();
+        cabeca.append(el('a', { className: 'voltar', href: '#lojas', textContent: '←', ariaLabel: 'Voltar às lojas' }),
+          el('div', { className: 'nome' }, titulo, el('small', { textContent: l.zona || '' })),
+          menu('Opções da loja', [['Editar loja', () => formLoja(l)],
+            ['Arquivar loja', () => arquivar('Arquivar esta loja?', 'lojas', l.id, () => history.replaceState(null, '', '#lojas'))]]));
+      }
       corpo.replaceChildren(...(ecra === 'precos' ? ecraPrecos() : l ? ecraLoja(l) : ecraLojas()).filter(Boolean));
     } catch (e) {
       if (meu === pedido) corpo.replaceChildren(p(erroDe(e), 'alerta'), botao('Tentar de novo', navegar));

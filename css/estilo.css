@@ -58,3 +58,32 @@ dialog label{color:var(--mu);display:block;margin-bottom:8px}
 .riscado h2,.riscado p{text-decoration:line-through;opacity:.6}
 .campos label{display:block;color:var(--tx);font-size:15px;margin-bottom:8px}
 .campos input,.campos select{width:100%;min-height:48px;padding:8px;font:16px system-ui,sans-serif;border:1px solid var(--ln);border-radius:6px;background:#fff;color:#111}
+
+/* Loja aberta, Novo material, Mais e Cópia */
+header.da-loja{flex-wrap:wrap;column-gap:8px}header.da-loja img{margin-right:100%}
+header .nome{flex:1;min-width:0;overflow-wrap:anywhere}header .nome h1{font-size:28px}header .nome small{color:#B8B5B0}
+header .voltar{color:#D9D9DE;font-size:26px;text-decoration:none;min-width:40px;min-height:48px;display:grid;place-items:center}
+header .menu summary{color:#D9D9DE}
+.menu{position:relative}.menu summary{list-style:none;cursor:pointer;min-width:48px;min-height:40px;display:grid;place-items:center;font-size:24px}
+.menu>div{position:absolute;right:0;z-index:5;min-width:160px;display:grid;background:#fff;border:1px solid var(--ln);border-radius:8px}
+.menu>div .mini{border:0;width:100%}
+.data .menu>div{right:auto;left:0}
+.contactos{display:flex;gap:8px;margin-bottom:8px}
+.material{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px;margin:8px 0}
+.material .meio{flex:1;min-width:0;overflow-wrap:anywhere}.data{display:flex;align-items:center;color:var(--mu);font-size:14px}
+.material.esgotado>.mono,.material.esgotado b,.material.esgotado .data>span{opacity:.45}
+.mono{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:8px;background:var(--bg);font:18px Georgia,serif}
+.tag{width:auto;min-height:48px;padding:6px 18px 6px 10px;background:#000;color:#fff;border:0;border-radius:0;font:700 15px Georgia,serif;letter-spacing:0;text-transform:none;clip-path:polygon(0 0,86% 0,100% 50%,86% 100%,0 100%);text-align:right}
+.tag small{display:block;color:#B8B5B0;font-weight:400}
+.tag.fora{background:#fff;color:var(--mu);border:1px solid var(--ln);clip-path:none;display:grid;place-items:center}
+.tag.grande{font-size:30px;font-weight:400;width:max-content;margin:14px auto;padding:10px 46px 10px 28px;clip-path:polygon(12% 0,100% 0,100% 100%,12% 100%,0 50%);text-align:center}
+.pilula.fixa{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom))}
+dialog.folha{width:100%;max-width:480px;background:var(--bg)}
+.titulo{display:flex;justify-content:space-between;align-items:center}.titulo h2{font:28px Georgia,serif;margin:0}
+.fechar,.ligacao{background:none;border:0;color:var(--mu);font:24px system-ui,sans-serif;width:auto;min-width:48px;min-height:48px;text-transform:none;letter-spacing:0}
+.ligacao{display:block;margin:auto;font-size:16px}
+.par{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.opcoes{background:#fff;border:1px solid var(--ln);border-radius:12px;margin:12px 0}
+.opcoes>*{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:56px;padding:0 16px;color:var(--tx);text-decoration:none;background:none;border:0;border-bottom:1px solid var(--ln);border-radius:0;font:16px system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.opcoes>:last-child{border:0;color:#8B1E16}
+.cofre{text-align:center;padding:24px 16px}.cofre h2{font:26px Georgia,serif}

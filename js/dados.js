@@ -127,6 +127,23 @@ const Dados = (() => {
   return {
     UNIDADES, catalogo, importar, quadro, gravarRascunho, chave,
     materiais: materiaisTodos,
+    // cópia no mesmo formato que "Importar cópia" lê (versão 3, preços em centavos)
+    async exportar() {
+      const [c, h] = await Promise.all([catalogo(), todos('historico_precos')]);
+      const com = new Set(c.precos.map(x => x.material_id));
+      return { versao: 3,
+        lojas: c.lojas.map(l => ({ id: l.id_antigo || l.id, uuid: l.id, nome: l.nome, zona: l.zona, tel: l.tel, desc: l.descricao, maps: l.maps })),
+        itens: c.precos.map(x => {
+          const m = c.materiais.find(y => y.id === x.material_id), l = c.lojas.find(y => y.id === x.loja_id);
+          return { id: x.id_antigo || x.id, lojaId: l.id_antigo || l.id, nome: m.nome, unid: m.unidade, preco: x.preco, esgotado: x.esgotado,
+            hist: h.filter(y => y.material_id === m.id && y.loja_id === l.id).map(y => ({ d: y.data.slice(0, 10), p: y.preco })) };
+        }),
+        cat: c.materiais.filter(m => !com.has(m.id)).map(m => ({ nome: m.nome, unid: m.unidade })) };
+    },
+    async actividade() {
+      const [a, perfis] = await Promise.all([todos('actividade'), todos('perfis')]);
+      return a.slice(-100).reverse().map(x => ({ quando: x.quando, o_que: x.o_que, quem: perfis.find(f => f.id === x.quem)?.nome || '' }));
+    },
     async guardarObra(id, campos) {
       sim(await (id ? sb.from('obras').update(campos).eq('id', id) : sb.from('obras').insert(campos)));
     },
