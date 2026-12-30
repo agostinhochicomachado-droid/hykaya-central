@@ -2,7 +2,7 @@
 // Ecrãs e navegação. Nada de Supabase aqui: só através de Dados.
 const app = document.getElementById('app');
 const barra = document.getElementById('barra');
-let sessao = null, acesso = false;
+let sessao = null, acesso = false, papeis = {};
 
 const ECRAS = {
   listas: ['Listas', 'Ainda não há listas.'],
@@ -66,18 +66,26 @@ async function sair() {
   ecraEntrar();
 }
 
-function navegar() {
-  if (!sessao || !acesso) return; // sem sessão ou sem papel, nenhum ecrã interno abre
-  const nome = location.hash.slice(1);
-  const ecra = Object.hasOwn(ECRAS, nome) ? nome : 'listas';
-  const [titulo, vazio] = ECRAS[ecra];
+function marcarBarra(separador) {
   document.body.className = '';
   barra.hidden = false;
-  barra.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + ecra));
+  barra.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + separador));
+}
+
+function navegar() {
+  if (!sessao || !acesso) return; // sem sessão ou sem papel, nenhum ecrã interno abre
+  document.querySelector('dialog')?.remove();
+  const [nome, id] = location.hash.slice(1).split('/');
+  if (nome === 'loja' && id) return Catalogo.abrir('loja', id);
+  const ecra = Object.hasOwn(ECRAS, nome) ? nome : 'listas';
+  const [titulo, vazio] = ECRAS[ecra];
+  marcarBarra(ecra);
   app.innerHTML = `<header><img src="assets/logo.png" alt="Hykaya"><h1>${titulo}</h1></header>` + (ecra === 'mais'
     ? '<p id="quem"></p><p class="erro" role="alert" style="color:#8B1E16"></p><button id="sair">Sair</button>'
     : `<p class="vazio">${vazio}</p>`);
+  if (ecra === 'lojas' || ecra === 'precos') Catalogo.abrir(ecra);
   if (ecra === 'mais') {
+    if (papeis.admin) Catalogo.botaoImportar(app.querySelector('#quem'));
     app.querySelector('#quem').textContent = sessao.user.email;
     app.querySelector('#sair').addEventListener('click', sair);
   }
@@ -90,7 +98,8 @@ async function arrancar() {
   try {
     sessao = await Dados.sessao();
     if (!sessao) { acesso = false; return ecraEntrar(); }
-    acesso = await Dados.temAcesso();
+    papeis = await Dados.papeis();
+    acesso = papeis.admin || papeis.comprador;
     if (!acesso) return ecraAviso('Sem acesso', 'A tua conta ainda não tem permissão. Fala com o administrador.', 'Sair', sair);
     navegar();
   } catch (e) {
